@@ -1,0 +1,26 @@
+{
+  "name": "geckoguard-solana-agent",
+  "version": "1.0.0",
+  "description": "Autonomous Solana Long-Tail Token Due-Diligence & Pre-Trade Price-Protection Agent powered by CoinGecko API & Solana RPC",
+  "type": "module",
+  "bin": {
+    "geckoguard": "./src/cli.mjs",
+    "geckoguard-mcp": "./src/mcp.mjs"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node tests/engine.test.mjs",
+    "cli": "node src/cli.mjs",
+    "mcp": "node src/mcp.mjs"
+  },
+  "keywords": [
+    "solana",
+    "coingecko",
+    "ai-agent",
+    "mcp",
+    "x402",
+    "defi",
+    "due-diligence"
+  ],
+  "license": "MIT"
+}

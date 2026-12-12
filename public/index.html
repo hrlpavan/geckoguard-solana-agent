@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GeckoGuard | Autonomous Solana Due-Diligence &amp; Pre-Trade Agent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b0d12;
+      --surface: #131722;
+      --surface-2: #1a2030;
+      --border: rgba(255,255,255,0.08);
+      --text: #f5f7fa;
+      --muted: #9aa4b2;
+      --blue: #0a84ff;
+      --green: #30d158;
+      --amber: #ff9f0a;
+      --red: #ff453a;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at 15% 0%, rgba(10,132,255,0.12), transparent 40%), var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 20px 64px; }
+    header {
+      display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+      padding-bottom: 20px; border-bottom: 1px solid var(--border); margin-bottom: 28px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, #0a84ff, #30d158);
+      display: grid; place-items: center; font-weight: 800; font-size: 18px; color: #fff;
+    }
+    .brand h1 { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand p { font-size: 12px; color: var(--muted); }
+    .wallet-btn {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      padding: 9px 15px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .wallet-btn:hover { border-color: var(--blue); }
+    .tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+    .tab {
+      background: var(--surface); color: var(--muted); border: 1px solid var(--border);
+      padding: 9px 18px; border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .tab.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px; margin-bottom: 18px;
+    }
+    .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    input, select {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px 14px; font-size: 14px; outline: none;
+    }
+    input:focus { border-color: var(--blue); }
+    .grow { flex: 1; min-width: 240px; }
+    .btn-primary {
+      background: linear-gradient(180deg, #1b8cff, #0071e3); color: #fff; border: none;
+      padding: 11px 20px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .btn-primary:disabled { opacity: 0.55; cursor: wait; }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .chip {
+      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+      padding: 5px 11px; border-radius: 999px; font-size: 12px; cursor: pointer;
+    }
+    .chip:hover { color: var(--text); border-color: var(--blue); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 16px; }
+    .stat { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+    .stat .k { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .stat .v { font-size: 20px; font-weight: 700; margin-top: 4px; font-family: "JetBrains Mono", monospace; }
+    .badge {
+      display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    }
+    .PASS, .ALLOW, .LOW_RISK { background: rgba(48,209,88,0.16); color: var(--green); }
+    .WARN, .MEDIUM_RISK { background: rgba(255,159,10,0.16); color: var(--amber); }
+    .HIGH, .BLOCK, .HIGH_RISK { background: rgba(255,69,58,0.16); color: var(--red); }
+    .finding {
+      display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .finding:last-child { border-bottom: none; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+    a { color: #5ac8fa; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    pre {
+      background: #080a0f; border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+      font-family: "JetBrains Mono", monospace; font-size: 12px; white-space: pre-wrap; margin-top: 10px;
+    }
+    .hidden { display: none; }
+    .muted { color: var(--muted); font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">G</div>
+        <div>
+          <h1>GeckoGuard</h1>
+          <p>Autonomous Solana Long-Tail Due-Diligence &amp; Pre-Trade Price Guard · CoinGecko API + Solana RPC</p>
+        </div>
+      </div>
+      <button id="walletBtn" class="wallet-btn" type="button">Connect Solana Wallet</button>
+    </header>
+
+    <div class="tabs">
+      <button id="tabAudit" class="tab active" type="button">Token Due-Diligence Agent</button>
+      <button id="tabGuard" class="tab" type="button">Pre-Trade Price Guard (Jupiter vs CoinGecko)</button>
+    </div>
+
+    <div class="card">
+      <div class="controls">
+        <input id="tokenInput" class="grow" type="text" value="JUP" placeholder="Enter Solana ticker (JUP, BONK, WIF) or SPL mint address..." />
+        <input id="tradeUsdInput" class="hidden" type="number" value="250" min="1" step="10" style="width:130px" title="Trade Size (USDC)" />
+        <input id="maxDevInput" class="hidden" type="number" value="2.5" min="0.1" step="0.5" style="width:120px" title="Max Deviation %" />
+        <button id="runBtn" class="btn-primary" type="button">Run Agent Audit</button>
+      </div>
+      <div class="chips">
+        <span class="muted" style="line-height:24px;">Quick test:</span>
+        <button class="chip" data-t="JUP">JUP</button>
+        <button class="chip" data-t="BONK">BONK</button>
+        <button class="chip" data-t="WIF">WIF</button>
+        <button class="chip" data-t="POPCAT">POPCAT</button>
+        <button class="chip" data-t="FARTCOIN">FARTCOIN</button>
+        <button class="chip" data-t="9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump">Long-Tail Mint</button>
+      </div>
+    </div>
+
+    <div id="statusBox" class="card hidden"><p id="statusText" class="muted">Running grounded checks...</p></div>
+    <div id="output"></div>
+  </div>
+
+  <script>
+    let mode = "audit";
+    const tokenInput = document.getElementById("tokenInput");
+    const tradeUsdInput = document.getElementById("tradeUsdInput");
+    const maxDevInput = document.getElementById("maxDevInput");
+    const runBtn = document.getElementById("runBtn");
+    const statusBox = document.getElementById("statusBox");
+    const statusText = document.getElementById("statusText");
+    const output = document.getElementById("output");
+    const walletBtn = document.getElementById("walletBtn");
+
+    document.getElementById("tabAudit").onclick = () => switchMode("audit");
+    document.getElementById("tabGuard").onclick = () => switchMode("guard");
+
+    function switchMode(m) {
+      mode = m;
+      document.getElementById("tabAudit").classList.toggle("active", m === "audit");
+      document.getElementById("tabGuard").classList.toggle("active", m === "guard");
+      tradeUsdInput.classList.toggle("hidden", m === "audit");
+      maxDevInput.classList.toggle("hidden", m === "audit");
+      runBtn.textContent = m === "audit" ? "Run Agent Audit" : "Check Pre-Trade Guard";
+    }
+
+    document.querySelectorAll(".chip").forEach((c) => {
+      c.onclick = () => {
+        tokenInput.value = c.dataset.t;
+        run();
+      };
+    });
+
+    walletBtn.onclick = async () => {
+      const provider = window.phantom?.solana || window.solana;
+      if (!provider) {
+        alert("No Solana wallet extension detected (Phantom / Solflare).");
+        return;
+      }
+      try {
+        const resp = await provider.connect();
+        const addr = resp.publicKey.toString();
+        walletBtn.textContent = addr.slice(0, 4) + "..." + addr.slice(-4);
+      } catch (e) {
+        console.error(e);
+      }
+    };
+
+    runBtn.onclick = run;
+    tokenInput.addEventListener("keydown", (e) => { if (e.key === "Enter") run(); });
+
+    async function run() {
+      const token = tokenInput.value.trim();
+      if (!token) return;
+      runBtn.disabled = true;
+      statusBox.classList.remove("hidden");
+      statusText.textContent = "Querying live CoinGecko Onchain API, Solana Mainnet RPC, and Jupiter...";
+      output.innerHTML = "";
+      try {
+        const endpoint = mode === "audit"
+          ? `/api/audit?token=${encodeURIComponent(token)}`
+          : `/api/guard?token=${encodeURIComponent(token)}&tradeUsd=${encodeURIComponent(tradeUsdInput.value)}&maxDeviationPct=${encodeURIComponent(maxDevInput.value)}`;
+        const res = await fetch(endpoint);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Request failed");
+        statusBox.classList.add("hidden");
+        render(data);
+      } catch (err) {
+        statusText.textContent = "Error: " + err.message;
+      } finally {
+        runBtn.disabled = false;
+      }
+    }
+
+    function fmt(n) {
+      if (n === null || n === undefined) return "N/A";
+      if (n >= 1e9) return "$" + (n / 1e9).toFixed(2) + "B";
+      if (n >= 1e6) return "$" + (n / 1e6).toFixed(2) + "M";
+      if (n >= 1e3) return "$" + (n / 1e3).toFixed(2) + "K";
+      return "$" + Number(n).toFixed(4);
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function render(data) {
+      const audit = mode === "guard" ? data.audit : data;
+      const m = audit.market;
+      const o = audit.onchain;
+
+      let guardHtml = "";
+      if (mode === "guard") {
+        const q = data.quote;
+        guardHtml = `
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+              <div>
+                <div class="muted">Pre-Trade Price-Protection Verdict</div>
+                <h2 style="font-size:22px;margin-top:4px;">Trade $${esc(data.policy.tradeUsd)} USDC → ${esc(m.symbol || "TOKEN")}</h2>
+              </div>
+              <span class="badge ${esc(data.verdict)}" style="font-size:15px;padding:7px 16px;">${esc(data.verdict)}</span>
+            </div>
+            <div style="margin-top:12px;">
+              ${data.reasons.map((r) => `<div class="finding"><span class="badge ${esc(data.verdict)}">${esc(data.verdict)}</span><span>${esc(r)}</span></div>`).join("")}
+            </div>
+            ${q ? `
+              <div class="grid">
+                <div class="stat"><div class="k">Jupiter Output</div><div class="v">${esc(q.outTokens)} ${esc(m.symbol || "")}</div></div>
+                <div class="stat"><div class="k">Jupiter Execution Price</div><div class="v">$${Number(q.effectivePriceUsd).toFixed(6)}</div></div>
+                <div class="stat"><div class="k">CoinGecko Reference</div><div class="v">$${Number(q.coingeckoRefPriceUsd).toFixed(6)}</div></div>
+                <div class="stat"><div class="k">Price Deviation</div><div class="v">${esc(q.deviationPct)}%</div></div>
+              </div>` : ""}
+          </div>`;
+      }
+
+      const poolsHtml = (m.pools || []).map((p) => `
+        <tr>
+          <td><a href="${esc(p.url)}" target="_blank">${esc(p.name)}</a></td>
+          <td>${esc(p.dex)}</td>
+          <td>${fmt(p.liquidityUsd)}</td>
+          <td>${fmt(p.volume24hUsd)}</td>
+          <td>${esc(p.txns24h)}</td>
+        </tr>`).join("");
+
+      output.innerHTML = guardHtml + `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+            <div>
+              <h2>${esc(m.name || "Solana Token")} (${esc(m.symbol || audit.mint.slice(0, 6))})</h2>
+              <div class="muted" style="font-family:'JetBrains Mono',monospace;font-size:12px;">${esc(audit.mint)}</div>
+            </div>
+            <span class="badge ${esc(audit.riskTier)}" style="font-size:14px;padding:6px 14px;">Score: ${esc(audit.score)}/100 · ${esc(audit.riskTier)}</span>
+          </div>
+          <div class="grid">
+            <div class="stat"><div class="k">CoinGecko Price</div><div class="v">${m.priceUsd !== null ? "$" + m.priceUsd : "N/A"}</div></div>
+            <div class="stat"><div class="k">24h Volume</div><div class="v">${fmt(m.volume24hUsd)}</div></div>
+            <div class="stat"><div class="k">FDV</div><div class="v">${fmt(m.fdvUsd)}</div></div>
+            <div class="stat"><div class="k">Top-5 Holders</div><div class="v">${o.top5Pct !== null ? o.top5Pct + "%" : "N/A"}</div></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Grounded Security &amp; Liquidity Findings</h3>
+          <div style="margin-top:8px;">
+            ${audit.findings.map((f) => `<div class="finding"><span class="badge ${esc(f.severity)}">${esc(f.severity)}</span><div><strong>${esc(f.check)}:</strong> ${esc(f.detail)}</div></div>`).join("")}
+          </div>
+          <div class="muted" style="margin-top:12px;">
+            Sources: <a href="${esc(m.sourceUrl)}" target="_blank">GeckoTerminal</a> ·
+            <a href="${esc(o.solscanUrl)}" target="_blank">Solscan</a>
+            ${m.coinDetails?.coingeckoUrl ? ` · <a href="${esc(m.coinDetails.coingeckoUrl)}" target="_blank">CoinGecko</a>` : ""}
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Top Solana DEX Pools (CoinGecko Onchain)</h3>
+          <table>
+            <thead><tr><th>Pool</th><th>DEX</th><th>Liquidity</th><th>24h Vol</th><th>24h Txns</th></tr></thead>
+            <tbody>${poolsHtml || '<tr><td colspan="5" class="muted">No active pools returned.</td></tr>'}</tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h3>Agent Due-Diligence Memo (Markdown)</h3>
+          <pre>${esc(audit.memoMarkdown)}</pre>
+        </div>
+      `;
+    }
+
+    run();
+  </script>
+</body>
+</html>
