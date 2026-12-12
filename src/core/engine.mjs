@@ -22,7 +22,10 @@ export const KNOWN_SOLANA_TOKENS = {
   RENDER: "rndrizKT3MK1iimdxRdWabcF7Zg7AR5T4nud4EkHBof",
 };
 
-const DEFAULT_SOLANA_RPC = "https://api.mainnet-beta.solana.com";
+const SOLANA_RPC_FALLBACKS = [
+  "https://solana-rpc.publicnode.com",
+  "https://api.mainnet-beta.solana.com",
+];
 const GECKOTERMINAL_BASE = "https://api.geckoterminal.com/api/v2";
 const COINGECKO_BASE = "https://api.coingecko.com/api/v3";
 const COINGECKO_PRO_BASE = "https://pro-api.coingecko.com/api/v3";
@@ -59,7 +62,10 @@ export async function resolveSolanaToken(query, env = {}) {
 }
 
 function buildCgHeaders(env = {}) {
-  const headers = { Accept: "application/json" };
+  const headers = {
+    Accept: "application/json",
+    "User-Agent": "GeckoGuard-Solana-Agent/1.0 (+https://geckoguard-solana-agent.pages.dev)",
+  };
   if (env.COINGECKO_PRO_API_KEY) {
     headers["x-cg-pro-api-key"] = env.COINGECKO_PRO_API_KEY;
   } else if (env.COINGECKO_API_KEY) {
@@ -84,27 +90,38 @@ async function fetchJson(url, headers = { Accept: "application/json" }, timeoutM
 }
 
 async function solanaRpc(method, params, env = {}) {
-  const rpcUrl = env.SOLANA_RPC_URL || DEFAULT_SOLANA_RPC;
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 12000);
-  try {
-    const res = await fetch(rpcUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-      signal: ctrl.signal,
-    });
-    if (!res.ok) {
-      throw new Error(`Solana RPC HTTP ${res.status}`);
+  const urls = env.SOLANA_RPC_URL ? [env.SOLANA_RPC_URL] : SOLANA_RPC_FALLBACKS;
+  let lastErr = null;
+  for (const rpcUrl of urls) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 12000);
+    try {
+      const res = await fetch(rpcUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "User-Agent": "GeckoGuard-Solana-Agent/1.0",
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+        signal: ctrl.signal,
+      });
+      if (!res.ok) {
+        lastErr = new Error(`Solana RPC HTTP ${res.status} (${rpcUrl})`);
+        continue;
+      }
+      const json = await res.json();
+      if (json.error) {
+        lastErr = new Error(`Solana RPC error: ${json.error.message || JSON.stringify(json.error)}`);
+        continue;
+      }
+      return json.result;
+    } catch (err) {
+      lastErr = err;
+    } finally {
+      clearTimeout(timer);
     }
-    const json = await res.json();
-    if (json.error) {
-      throw new Error(`Solana RPC error: ${json.error.message || JSON.stringify(json.error)}`);
-    }
-    return json.result;
-  } finally {
-    clearTimeout(timer);
   }
+  throw lastErr || new Error("Solana RPC failed");
 }
 
 /**
@@ -167,16 +184,21 @@ export async function fetchCoinGeckoSolanaData(mint, env = {}) {
     }
   }
 
+  const firstPoolAttr = poolsList[0]?.attributes || {};
+  const fallbackPrice = num(firstPoolAttr.base_token_price_usd);
+  const fallbackFdv = num(firstPoolAttr.fdv_usd);
+  const fallbackVol = pools.reduce((s, p) => s + (p.volume24hUsd || 0), 0);
+
   return {
     sourceUrl: `https://www.geckoterminal.com/solana/tokens/${mint}`,
     coingeckoId: coingeckoId || null,
-    name: tokenData?.name || null,
-    symbol: tokenData?.symbol || null,
+    name: tokenData?.name || (firstPoolAttr.name ? firstPoolAttr.name.split("/")[0].trim() : null),
+    symbol: tokenData?.symbol || (firstPoolAttr.name ? firstPoolAttr.name.split("/")[0].trim() : null),
     imageUrl: tokenData?.image_url || null,
-    priceUsd: num(tokenData?.price_usd),
-    fdvUsd: num(tokenData?.fdv_usd),
+    priceUsd: num(tokenData?.price_usd) ?? fallbackPrice,
+    fdvUsd: num(tokenData?.fdv_usd) ?? fallbackFdv,
     marketCapUsd: num(tokenData?.market_cap_usd),
-    volume24hUsd: num(tokenData?.volume_usd?.h24),
+    volume24hUsd: num(tokenData?.volume_usd?.h24) ?? (fallbackVol > 0 ? fallbackVol : null),
     totalReserveUsd: num(tokenData?.total_reserve_in_usd),
     pools,
     coinDetails,
@@ -240,7 +262,7 @@ export async function fetchSolanaOnchainSecurity(mint, env = {}) {
   }
 
   return {
-    rpcUrl: env.SOLANA_RPC_URL || DEFAULT_SOLANA_RPC,
+    rpcUrl: env.SOLANA_RPC_URL || SOLANA_RPC_FALLBACKS[0],
     solscanUrl: `https://solscan.io/token/${mint}`,
     tokenProgram,
     decimals,
