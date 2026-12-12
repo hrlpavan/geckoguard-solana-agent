@@ -45,3 +45,8 @@ Add GeckoGuard as a stdio MCP server for Claude Desktop, Cursor, or any MCP-comp
 ## Optional Environment Variables
 - `COINGECKO_API_KEY` or `COINGECKO_PRO_API_KEY` — Optional CoinGecko Demo/Pro/Analyst key for higher rate limits.
 - `SOLANA_RPC_URL` — Optional custom Solana Mainnet RPC (defaults to `https://api.mainnet-beta.solana.com`).
+
+## Screenshots
+![Token Audit](assets/01-token-audit.png)
+![Pre-Trade Price Guard](assets/02-pretrade-guard.png)
+![Top Pools & Agent Memo](assets/03-pools-and-memo.png)
